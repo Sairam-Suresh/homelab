@@ -85,7 +85,6 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           ping: homelab
-          args: --accept-routes
 
       - name: Trust Step-CA Root Certificate
         run: |
