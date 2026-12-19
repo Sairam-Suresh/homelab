@@ -1,0 +1,22 @@
+services:
+  personalwebsiteadminpanel:
+    image: localhost/www-admin
+    container_name: homelab-www-admin
+    restart: always
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    environment:
+      - PORT=8090
+    networks:
+      www-admin-internal: {}
+      proxy-net:
+        aliases:
+          - personalwebsiteadminpanel
+          - www-admin
+
+networks:
+  www-admin-internal:
+    name: www-admin-internal
+    driver: bridge
+  proxy-net:
+    external: true

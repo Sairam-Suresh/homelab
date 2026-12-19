@@ -1,0 +1,22 @@
+# Template user systemd unit for starting homelab stacks on boot.
+# Install to ~/.config/systemd/user/homelab@.service, then run:
+#   loginctl enable-linger "$USER"
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now homelab@core homelab@updater homelab@arkeep homelab@personalwebsiteadminpanel
+
+[Unit]
+Description=Homelab Podman Compose Stack (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/homelab/%i
+ExecStart=/usr/bin/env bash -lc 'if podman compose --help &>/dev/null; then podman compose up -d; else podman-compose up -d; fi'
+ExecStop=/usr/bin/env bash -lc 'if podman compose --help &>/dev/null; then podman compose down; else podman-compose down; fi'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

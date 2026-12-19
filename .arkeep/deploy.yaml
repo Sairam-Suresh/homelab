@@ -1,12 +1,12 @@
-# deploy.yaml for control-plane
+# deploy.yaml for arkeep
 # Target device identifier matching an entry in /etc/homelab-updater/devices.yaml
 device: local
 
 # Destination directory on target system where folder contents will be synced
-target_dir: /opt/serve/homelab
+target_dir: /opt/homelab/arkeep
 
 # Bootstrap script to run on target after rsync
-bootstrap_script: start.sh
+bootstrap_script: bootstrap.sh
 
 # Environment variables exported during bootstrap execution
 environment:

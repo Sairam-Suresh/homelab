@@ -1,0 +1,9 @@
+lan:53 {
+    reload 10s
+    errors
+    log
+    file /etc/coredns/db.lan lan {
+        reload 10s
+        reload_by_mtime
+    }
+}

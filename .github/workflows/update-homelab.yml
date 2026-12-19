@@ -49,13 +49,17 @@ jobs:
               for path in changed_files:
                   cur = os.path.dirname(path)
                   while cur and cur != ".":
+                      if any(part.startswith(".") for part in cur.split(os.sep)):
+                          break
                       if os.path.isfile(os.path.join(cur, "deploy.yaml")):
                           services.add(cur)
                           break
                       cur = os.path.dirname(cur)
 
-          # Sort services so control-plane deploys last (allowing other services to deploy before the updater restarts)
-          matrix = sorted(list(services), key=lambda s: (1 if s == "control-plane" else 0, s))
+          # Sort services so app stacks deploy first, core deploys next, and updater deploys last
+          # (allowing all other services to deploy before core/updater restart)
+          deploy_priority = {"@core": 1, "updater": 2}
+          matrix = sorted(list(services), key=lambda s: (deploy_priority.get(s, 0), s))
           print("Detected services to deploy:", matrix)
 
           # Output matrix to GitHub environment
@@ -84,7 +88,8 @@ jobs:
 
       - name: Trust Step-CA Root Certificate
         run: |
-          sudo curl -fsS http://stepca.service.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt
+          sudo curl -fsS --connect-timeout 5 http://stepca.lan/roots.pem -o /usr/local/share/ca-certificates/stepca.crt \
+            || sudo curl -fsS http://stepca.service.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt
           sudo update-ca-certificates
 
       - name: Deploy Changed Services

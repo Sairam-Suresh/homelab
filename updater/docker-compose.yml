@@ -1,0 +1,24 @@
+services:
+  homelab_updater:
+    image: ghcr.io/sairam-suresh/homelab-update-service:latest
+    container_name: homelab-updater
+    restart: unless-stopped
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    environment:
+      - PORT=7777
+      - DEVICES_CONFIG_PATH=/etc/homelab-updater/devices.yaml
+      - ALLOWED_SIGNERS_PATH=/etc/homelab-updater/allowed_signers
+      - REQUIRE_COMMIT_SIGNATURE=true
+    volumes:
+      # Directory mount provides devices.yaml, allowed_signers, keys/, and known_hosts read-only
+      - /opt/homelab/.secrets/updater:/etc/homelab-updater:ro
+    networks:
+      proxy-net:
+        aliases:
+          - homelab_updater
+          - updater
+
+networks:
+  proxy-net:
+    external: true

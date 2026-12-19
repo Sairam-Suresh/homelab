@@ -1,0 +1,182 @@
+services:
+  tailscale:
+    image: docker.io/tailscale/tailscale:latest
+    container_name: homelab-tailscale
+    hostname: homelab
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ENABLE_METRICS=true
+      - TS_TAILSCALED_EXTRA_ARGS=--port=44000
+      - TS_ACCEPT_DNS=false
+      - TS_ROUTES=172.28.0.0/24
+      - TS_EXTRA_ARGS=--snat-subnet-routes=false
+      - TS_SOCKET=/var/run/tailscale/tailscaled.sock
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    volumes:
+      - /var/lib/homelab/tailscale/state:/var/lib/tailscale
+      - /var/lib/homelab/tailscale/run:/var/run/tailscale:z
+      - /dev/net/tun:/dev/net/tun
+    healthcheck:
+      test: ["CMD-SHELL", "tailscale status --json | grep BackendState | grep -q Running"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    ports:
+      - 44000:44000/udp
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv6.conf.all.forwarding=1
+    networks:
+      core-internal:
+        ipv4_address: 172.28.0.2
+    restart: always
+
+  caddy:
+    image: docker.io/arm64v8/caddy:alpine
+    container_name: homelab-caddy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "ip route replace 100.64.0.0/10 via 172.28.0.2 && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - /var/lib/homelab/caddy/config:/config
+      - /var/lib/homelab/caddy/data:/data
+      - /var/lib/homelab/caddy/run:/var/run/caddy:z
+      - /var/lib/homelab/tailscale/run:/var/run/tailscale:z
+      - /var/lib/homelab/stepca/certs:/home/step/certs:ro
+    networks:
+      core-internal:
+        ipv4_address: 172.28.0.10
+      proxy-net:
+        aliases:
+          - caddy
+          - voidauth.lan
+    restart: unless-stopped
+    depends_on:
+      - tailscale
+      - stepca
+      - coredns
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+  coredns:
+    image: docker.io/coredns/coredns:latest
+    container_name: homelab-coredns
+    command: -conf /etc/coredns/Corefile
+    volumes:
+      - ./coredns:/etc/coredns:ro
+    networks:
+      core-internal:
+        ipv4_address: 172.28.0.53
+    restart: always
+
+  adguardhome:
+    image: docker.io/adguard/adguardhome:latest
+    container_name: homelab-adguardhome
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "ip route replace 100.64.0.0/10 via 172.28.0.2 && exec /opt/adguardhome/AdGuardHome --no-check-update -h 0.0.0.0 -c /opt/adguardhome/conf/AdGuardHome.yaml -w /opt/adguardhome/work"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - /var/lib/homelab/adguardhome/work:/opt/adguardhome/work
+      - /var/lib/homelab/adguardhome/conf:/opt/adguardhome/conf
+    networks:
+      core-internal:
+        ipv4_address: 172.28.0.52
+        aliases:
+          - adguardhome
+    depends_on:
+      - coredns
+    restart: always
+
+  stepca:
+    image: docker.io/smallstep/step-ca:latest
+    container_name: homelab-stepca
+    restart: unless-stopped
+    volumes:
+      - /var/lib/homelab/stepca:/home/step
+    environment:
+      - DOCKER_STEPCA_INIT_NAME=Sairam's CA
+      - DOCKER_STEPCA_INIT_DNS_NAMES=homelab.tail4ef781.ts.net,localhost,stepca.lan
+      - DOCKER_STEPCA_INIT_REMOTE_MANAGEMENT=true
+    networks:
+      core-internal:
+        aliases:
+          - stepca
+          - stepca.lan
+
+  voidauth:
+    image: docker.io/voidauth/voidauth:latest
+    container_name: homelab-voidauth
+    restart: unless-stopped
+    environment:
+      - APP_URL=https://voidauth.lan/
+      - DB_ADAPTER=sqlite
+    volumes:
+      - ./voidauth:/app/config
+      - /var/lib/homelab/voidauth/db:/app/db
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    networks:
+      core-internal:
+        aliases:
+          - voidauth
+
+  sparkplug:
+    image: ghcr.io/sairam-suresh/sparkplug:latest
+    container_name: homelab-sparkplug
+    restart: unless-stopped
+    # Host networking is required so Wake-on-LAN UDP magic packets reach the physical LAN
+    network_mode: "host"
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    environment:
+      - SPARKPLUG_CONFIG_PATH=/etc/sparkplug/config.yaml
+    volumes:
+      - /opt/homelab/.secrets/sparkplug/config.yaml:/etc/sparkplug/config.yaml:ro
+      - /opt/homelab/.secrets/sparkplug/keys:/etc/sparkplug/keys
+      - /var/lib/homelab/caddy/run:/var/run/caddy:z
+    depends_on:
+      - caddy
+
+  external_service_proxy:
+    image: docker.io/serjs/go-socks5-proxy:latest
+    container_name: homelab-socks-proxy
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    dns:
+      - 172.28.0.52
+    ports:
+      - 1080:1080
+    networks:
+      core-internal:
+        ipv4_address: 172.28.0.20
+    depends_on:
+      - adguardhome
+      - coredns
+      - caddy
+    restart: always
+
+networks:
+  core-internal:
+    name: core-internal
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          gateway: 172.28.0.1
+  proxy-net:
+    external: true

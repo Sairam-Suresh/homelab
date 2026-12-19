@@ -1,0 +1,39 @@
+services:
+  arkeep:
+    image: ghcr.io/arkeep-io/arkeep-server:latest
+    container_name: homelab-arkeep
+    restart: unless-stopped
+    env_file:
+      - /opt/homelab/.secrets/homelab/env
+    environment:
+      - ARKEEP_HTTP_ADDR=:8081
+      - ARKEEP_GRPC_ADDR=:9090
+      - ARKEEP_BASE_URL=https://arkeep.lan
+      - ARKEEP_DATA_DIR=/var/lib/arkeep/data
+      - ARKEEP_DB_DRIVER=sqlite
+      - ARKEEP_DB_DSN=/var/lib/arkeep/arkeep.db
+      - RCLONE_CONFIG=/root/.config/rclone/rclone.conf
+      - SSL_CERT_FILE=/home/step/certs/root_ca.crt
+    volumes:
+      - /var/lib/homelab/arkeep/data:/var/lib/arkeep
+      - /opt/homelab/.secrets/arkeep:/root/.config/rclone:ro
+      # Mount only Step-CA public certs (never private keys) for OIDC TLS verification
+      - /var/lib/homelab/stepca/certs:/home/step/certs:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8081/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      arkeep-internal: {}
+      proxy-net:
+        aliases:
+          - arkeep
+
+networks:
+  arkeep-internal:
+    name: arkeep-internal
+    driver: bridge
+  proxy-net:
+    external: true
