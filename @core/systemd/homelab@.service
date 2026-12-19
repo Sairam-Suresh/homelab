@@ -2,7 +2,7 @@
 # Install to ~/.config/systemd/user/homelab@.service, then run:
 #   loginctl enable-linger "$USER"
 #   systemctl --user daemon-reload
-#   systemctl --user enable --now homelab@core homelab@updater homelab@arkeep homelab@personalwebsiteadminpanel
+#   systemctl --user enable --now homelab@core homelab@updater homelab@arkeep homelab@personalwebsiteadminpanel homelab@n8n
 
 [Unit]
 Description=Homelab Podman Compose Stack (%i)

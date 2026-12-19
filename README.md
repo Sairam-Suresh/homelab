@@ -7,7 +7,7 @@ This repository contains configurations and deployment files for services hosted
 - **Segmented Networks (Raspberry Pi 4B):**
   - `core-internal` (`172.28.0.0/24`): Isolated core infrastructure (`tailscale`, `caddy`, `adguardhome`, `coredns`, `stepca`, `voidauth`, `external_service_proxy`). Tailscale advertises `172.28.0.0/24` as a subnet router so Tailscale clients reach AdGuard Home (`172.28.0.52`), Caddy (`172.28.0.10`), and SOCKS5 (`172.28.0.20`) without privileged host ports.
   - `proxy-net` (`external: true`): Shared ingress bridge connecting **only `caddy`** from `core` to the web-facing container of `updater` and each app stack.
-  - `<app>-internal`: Private per-app bridge networks (`arkeep-internal`, `www-admin-internal`).
+  - `<app>-internal`: Private per-app bridge networks (`arkeep-internal`, `www-admin-internal`, `n8n-internal`).
   - `sparkplug` remains on host networking so Wake-on-LAN broadcasts reach the LAN.
 - **Path Separation (Pi Host):**
   - Git-synced service directories: `/opt/homelab/<service>`
@@ -31,5 +31,6 @@ When changes are pushed to `main`, GitHub Actions:
 - `updater/`: Isolated `homelab-update-service` stack targeting `/opt/homelab/updater`.
 - `.arkeep/`: ARKeep backup server stack (paused/ignored by CI while dot-prefixed; targets `/opt/homelab/arkeep`).
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
+- `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lan`).
 - `s-coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.

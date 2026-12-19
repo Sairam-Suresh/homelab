@@ -88,6 +88,7 @@ DATA_DIRS=(
     /var/lib/homelab/adguardhome/conf
     /var/lib/homelab/voidauth/db
     /var/lib/homelab/arkeep/data
+    /var/lib/homelab/n8n
 )
 
 APP_DIRS=(
@@ -95,6 +96,7 @@ APP_DIRS=(
     /opt/homelab/updater
     /opt/homelab/arkeep
     /opt/homelab/personalwebsiteadminpanel
+    /opt/homelab/n8n
     /opt/homelab/.secrets/homelab
     /opt/homelab/.secrets/sparkplug
     /opt/homelab/.secrets/updater
