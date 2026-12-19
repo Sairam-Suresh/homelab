@@ -1,4 +1,4 @@
-# deploy.yaml for s-coder
+# deploy.yaml for coder
 # Target device identifier matching an entry in /etc/homelab-updater/devices.yaml
 device: tower
 

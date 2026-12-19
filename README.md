@@ -32,5 +32,5 @@ When changes are pushed to `main`, GitHub Actions:
 - `.arkeep/`: ARKeep backup server stack (paused/ignored by CI while dot-prefixed; targets `/opt/homelab/arkeep`).
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
 - `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lan`).
-- `s-coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
+- `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.

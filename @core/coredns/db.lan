@@ -2,7 +2,7 @@ $ORIGIN lan.
 $TTL 30
 
 @               IN SOA  ns1.lan. admin.lan. (
-                        2026121902 ; Serial (reloaded by mtime via reload_by_mtime)
+                        2026121903 ; Serial (reloaded by mtime via reload_by_mtime)
                         3600       ; Refresh
                         600        ; Retry
                         86400      ; Expire
@@ -23,6 +23,7 @@ sparkplug       IN A    172.28.0.10
 arkeep          IN A    172.28.0.10
 arkeep-grpc     IN A    172.28.0.10
 n8n             IN A    172.28.0.10
+personal-website-admin IN A 172.28.0.10
 
 ; Direct internal infrastructure endpoints
 adguard         IN A    172.28.0.52
