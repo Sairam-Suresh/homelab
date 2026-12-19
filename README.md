@@ -34,3 +34,42 @@ When changes are pushed to `main`, GitHub Actions:
 - `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lab.internal`).
 - `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.
+
+## Pi Host Setup
+
+### Enable Memory Stats for Rootless Podman (Cgroups v2)
+
+Raspberry Pi OS disables the kernel `memory` cgroup controller by default, which causes `podman stats` and Cockpit to report `0 B / 0%` memory usage.
+
+1. Edit `/boot/firmware/cmdline.txt` (`sudo nano /boot/firmware/cmdline.txt`) and append the following to the **end of the existing single line** (space-separated, no newline):
+   ```text
+   cgroup_enable=cpuset cgroup_enable=memory cgroup_memory=1
+   ```
+2. Delegate cgroup controllers to rootless Podman user sessions:
+   ```bash
+   sudo mkdir -p /etc/systemd/system/user@.service.d
+   sudo tee /etc/systemd/system/user@.service.d/delegate.conf << 'EOF'
+   [Service]
+   Delegate=cpu cpuset io memory pids
+   EOF
+   ```
+3. Reboot (`sudo reboot`) and verify `memory` is listed:
+   ```bash
+   cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/cgroup.controllers
+   ```
+
+### Auto-Start Homelab Stacks on Boot (`systemd --user`)
+
+The template unit [@core/systemd/homelab@.service](@core/systemd/homelab@.service) is synced to `/opt/homelab/core/systemd/homelab@.service`. Install and enable it once on the Pi:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp /opt/homelab/core/systemd/homelab@.service ~/.config/systemd/user/
+sudo loginctl enable-linger "$USER"
+systemctl --user daemon-reload
+systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n
+```
+
+- `loginctl enable-linger "$USER"` allows your rootless user systemd manager (and Podman stacks) to start at boot without an interactive login.
+- Use `enable --now` instead of `enable` if the stacks aren't already running, or `sudo reboot` to test full boot startup.
+- Check status after reboot with `systemctl --user status homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n`.
