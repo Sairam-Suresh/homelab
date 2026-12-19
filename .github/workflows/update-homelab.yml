@@ -35,8 +35,8 @@ jobs:
           if force_commit:
               # Discover all folders in the repository containing deploy.yaml
               for root, dirs, files in os.walk('.'):
-                  dirs[:] = [d for d in dirs if not d.startswith('.')]
-                  if 'deploy.yaml' in files:
+                  dirs[:] = [d for d in dirs if d != '.git']
+                  if root != '.' and 'deploy.yaml' in files:
                       services.add(os.path.normpath(os.path.relpath(root, '.')))
           else:
               # Normal git diff detection between HEAD~1 and HEAD
@@ -49,8 +49,6 @@ jobs:
               for path in changed_files:
                   cur = os.path.dirname(path)
                   while cur and cur != ".":
-                      if any(part.startswith(".") for part in cur.split(os.sep)):
-                          break
                       if os.path.isfile(os.path.join(cur, "deploy.yaml")):
                           services.add(cur)
                           break

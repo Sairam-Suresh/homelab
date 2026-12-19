@@ -29,7 +29,7 @@ When changes are pushed to `main`, GitHub Actions:
 
 - `@core/`: Core infrastructure stack targeting `/opt/homelab/core` (`tailscale`, `caddy`, `coredns`, `adguardhome`, `stepca`, `voidauth`, `sparkplug`, `external_service_proxy`).
 - `updater/`: Isolated `homelab-update-service` stack targeting `/opt/homelab/updater`.
-- `.arkeep/`: ARKeep backup server stack (paused/ignored by CI while dot-prefixed; targets `/opt/homelab/arkeep`).
+- `arkeep/`: ARKeep backup server stack (paused/ignored by CI while `deploy.yaml` is renamed to `deploy.yaml.disabled`; targets `/opt/homelab/arkeep`).
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
 - `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lab.internal`).
 - `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).

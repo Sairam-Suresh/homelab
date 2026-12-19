@@ -43,4 +43,8 @@ if [ "$(podman container inspect -f '{{.State.Running}}' "${CADDY_CONTAINER}" 2>
     podman exec "${CADDY_CONTAINER}" caddy reload --config /etc/caddy/Caddyfile
 fi
 
+# 4. Reclaim SD card space by removing old unused images after version bumps
+echo "==> Pruning unused container images..."
+podman image prune -a -f || true
+
 echo "==> Core stack deployment complete."
