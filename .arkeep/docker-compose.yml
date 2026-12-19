@@ -1,3 +1,6 @@
+x-podman:
+  in_pod: false
+
 services:
   arkeep:
     image: ghcr.io/arkeep-io/arkeep-server:latest

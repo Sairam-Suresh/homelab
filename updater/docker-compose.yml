@@ -1,3 +1,6 @@
+x-podman:
+  in_pod: false
+
 services:
   homelab_updater:
     image: ghcr.io/sairam-suresh/homelab-update-service:latest
