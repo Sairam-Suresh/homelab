@@ -85,11 +85,17 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           ping: homelab
+          args: --accept-routes
 
       - name: Trust Step-CA Root Certificate
         run: |
-          sudo curl -fsS --connect-timeout 5 http://stepca.lan/roots.pem -o /usr/local/share/ca-certificates/stepca.crt \
-            || sudo curl -fsS http://stepca.service.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt
+          if ! sudo curl -fsS --connect-timeout 5 http://stepca.lan/roots.pem -o /usr/local/share/ca-certificates/stepca.crt \
+            && ! sudo curl -fsS --connect-timeout 5 http://stepca.service.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt; then
+            echo "=== DNS diagnostics ==="
+            cat /etc/resolv.conf || true
+            tailscale dns status || true
+            exit 1
+          fi
           sudo update-ca-certificates
 
       - name: Deploy Changed Services
