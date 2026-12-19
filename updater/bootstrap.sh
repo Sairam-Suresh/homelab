@@ -16,13 +16,15 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${HOME}/.local/bin:${PATH:-}"
 chmod +x "${SCRIPT_DIR}/apply.sh"
 
 UNIT_NAME="homelab-deploy-updater-$(date +%s)"
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/homelab-deploy-updater.lock"
 
 # Detached (no --wait) so homelab-updater can return HTTP 200 cleanly to GitHub Actions
 # before systemd-run recreates the updater container.
+# flock -o (--close) prevents child Podman processes from inheriting the lock FD.
 systemd-run --user --collect \
     --property=KillMode=process \
     --unit="${UNIT_NAME}" \
-    /usr/bin/flock -n /tmp/homelab-deploy-updater.lock \
+    /usr/bin/flock -o -w 60 "${LOCK_FILE}" \
     "${SCRIPT_DIR}/apply.sh"
 
 echo "==> Scheduled detached updater deployment unit: ${UNIT_NAME}"

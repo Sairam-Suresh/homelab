@@ -15,8 +15,11 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${HOME}/.local/bin:${PATH:-}"
 
 chmod +x "${SCRIPT_DIR}/apply.sh"
 
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/homelab-deploy-www-admin.lock"
+
+# flock -o (--close) prevents child Podman processes from inheriting the lock FD.
 systemd-run --user --wait --pipe --collect \
     --property=KillMode=process \
     --unit="homelab-deploy-www-admin-$(date +%s)" \
-    /usr/bin/flock -n /tmp/homelab-deploy-www-admin.lock \
+    /usr/bin/flock -o -w 60 "${LOCK_FILE}" \
     "${SCRIPT_DIR}/apply.sh"
