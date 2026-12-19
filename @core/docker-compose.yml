@@ -24,8 +24,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    ports:
-      - 44000:44000/udp
     cap_add:
       - NET_ADMIN
       - NET_RAW
