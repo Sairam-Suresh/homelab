@@ -124,6 +124,7 @@ services:
   voidauth:
     image: docker.io/voidauth/voidauth:latest
     container_name: homelab-voidauth
+    init: true
     restart: unless-stopped
     environment:
       - APP_URL=https://voidauth.lan/
