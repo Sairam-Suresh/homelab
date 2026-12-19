@@ -20,6 +20,7 @@ UNIT_NAME="homelab-deploy-updater-$(date +%s)"
 # Detached (no --wait) so homelab-updater can return HTTP 200 cleanly to GitHub Actions
 # before systemd-run recreates the updater container.
 systemd-run --user --collect \
+    --property=KillMode=process \
     --unit="${UNIT_NAME}" \
     /usr/bin/flock -n /tmp/homelab-deploy-updater.lock \
     "${SCRIPT_DIR}/apply.sh"

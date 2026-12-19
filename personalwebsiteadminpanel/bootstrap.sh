@@ -16,6 +16,7 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${HOME}/.local/bin:${PATH:-}"
 chmod +x "${SCRIPT_DIR}/apply.sh"
 
 systemd-run --user --wait --pipe --collect \
+    --property=KillMode=process \
     --unit="homelab-deploy-www-admin-$(date +%s)" \
     /usr/bin/flock -n /tmp/homelab-deploy-www-admin.lock \
     "${SCRIPT_DIR}/apply.sh"

@@ -16,6 +16,7 @@ export PATH="/usr/local/bin:/usr/bin:/bin:${HOME}/.local/bin:${PATH:-}"
 chmod +x "${SCRIPT_DIR}/apply.sh"
 
 systemd-run --user --wait --pipe --collect \
+    --property=KillMode=process \
     --unit="homelab-deploy-arkeep-$(date +%s)" \
     /usr/bin/flock -n /tmp/homelab-deploy-arkeep.lock \
     "${SCRIPT_DIR}/apply.sh"
