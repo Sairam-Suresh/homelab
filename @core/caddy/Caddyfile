@@ -2,7 +2,7 @@
     grace_period 3s
 
     on_demand_tls {
-        ask https://mock.httpstatus.codes/status/200
+        ask http://127.0.0.1:9123/ask
     }
 
     log console {
@@ -35,7 +35,9 @@ coder.lab.internal:443, *.coder.lab.internal:443 {
 
     # 1. Stream real-time JSON access logs to SparkPlug socket
     log {
-        output net unix//var/run/caddy/sparkplug.sock
+        output net unix//var/run/caddy/sparkplug.sock {
+            soft_start
+        }
         format json
     }
 
@@ -111,6 +113,19 @@ healthcheck.lab.internal:80 {
 
     handle {
         respond 404
+    }
+}
+
+# Local-only on-demand TLS ask endpoint (zero external internet/DNS dependency)
+http://127.0.0.1:9123 {
+    bind 127.0.0.1
+
+    @allowed expression `{query.domain}.endsWith(".lab.internal")`
+    handle @allowed {
+        respond "OK" 200
+    }
+    handle {
+        respond "Forbidden" 403
     }
 }
 
