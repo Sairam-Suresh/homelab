@@ -120,7 +120,6 @@ services:
         aliases:
           - stepca
           - stepca.lab.internal
-          - stepca.lan
 
   voidauth:
     image: docker.io/voidauth/voidauth:latest

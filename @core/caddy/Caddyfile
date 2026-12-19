@@ -86,8 +86,7 @@ voidauth.lab.internal:443 {
     reverse_proxy http://voidauth:3000
 }
 
-# Keep stepca.lan temporarily alongside stepca.lab.internal for CI transition
-stepca.lab.internal:80, stepca.lan:80 {
+stepca.lab.internal:80 {
     log
 
     @roots path /roots.pem
@@ -115,8 +114,7 @@ healthcheck.lab.internal:80 {
     }
 }
 
-# Keep updater.lan temporarily alongside updater.lab.internal until HOMELAB_UPDATER_URL is updated
-updater.lab.internal:443, updater.lan:443 {
+updater.lab.internal:443 {
     tls {
         import stepca_acme
     }
