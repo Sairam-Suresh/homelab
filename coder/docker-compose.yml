@@ -12,11 +12,11 @@ services:
     env_file:
       - /home/administrator/.homelab/env
     environment:
-      - CODER_ACCESS_URL=https://coder.lan
-      - CODER_WILDCARD_ACCESS_URL=*.coder.lan
+      - CODER_ACCESS_URL=https://coder.lab.internal
+      - CODER_WILDCARD_ACCESS_URL=*.coder.lab.internal
       - CODER_HTTP_ADDRESS=0.0.0.0:7080
       - LIBVIRT_DEFAULT_URI=qemu:///session?socket=/run/user/1000/libvirt/virtqemud-sock
-      - CODER_OIDC_ISSUER_URL=https://voidauth.lan/oidc
+      - CODER_OIDC_ISSUER_URL=https://voidauth.lab.internal/oidc
       - CODER_DISABLE_PASSWORD_AUTH=true
     security_opt:
       - label=type:homelab_coder_container.process

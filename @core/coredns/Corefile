@@ -1,3 +1,14 @@
+lab.internal:53 {
+    reload 10s
+    errors
+    log
+    file /etc/coredns/db.lab.internal lab.internal {
+        reload 10s
+        reload_by_mtime
+    }
+}
+
+# Temporary transition zone for stepca.lan / updater.lan until CI secret cutover completes
 lan:53 {
     reload 10s
     errors

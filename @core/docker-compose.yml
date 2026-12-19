@@ -58,7 +58,7 @@ services:
       proxy-net:
         aliases:
           - caddy
-          - voidauth.lan
+          - voidauth.lab.internal
     restart: unless-stopped
     depends_on:
       - tailscale
@@ -110,7 +110,7 @@ services:
       - /var/lib/homelab/stepca:/home/step
     environment:
       - DOCKER_STEPCA_INIT_NAME=Sairam's CA
-      - DOCKER_STEPCA_INIT_DNS_NAMES=homelab.tail4ef781.ts.net,localhost,stepca.lan
+      - DOCKER_STEPCA_INIT_DNS_NAMES=homelab.tail4ef781.ts.net,localhost,stepca.lab.internal
       - DOCKER_STEPCA_INIT_REMOTE_MANAGEMENT=true
     depends_on:
       - adguardhome
@@ -119,6 +119,7 @@ services:
       core-internal:
         aliases:
           - stepca
+          - stepca.lab.internal
           - stepca.lan
 
   voidauth:
@@ -127,7 +128,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      - APP_URL=https://voidauth.lan/
+      - APP_URL=https://voidauth.lab.internal/
       - DB_ADAPTER=sqlite
     volumes:
       - ./voidauth:/app/config

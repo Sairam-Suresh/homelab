@@ -4,12 +4,12 @@ services:
     container_name: homelab-n8n
     restart: unless-stopped
     environment:
-      - N8N_HOST=n8n.lan
+      - N8N_HOST=n8n.lab.internal
       - N8N_PORT=5678
       - N8N_PROTOCOL=https
       - N8N_LISTEN_ADDRESS=0.0.0.0
-      - WEBHOOK_URL=https://n8n.lan/
-      - N8N_EDITOR_BASE_URL=https://n8n.lan/
+      - WEBHOOK_URL=https://n8n.lab.internal/
+      - N8N_EDITOR_BASE_URL=https://n8n.lab.internal/
       - N8N_PROXY_HOPS=1
       - N8N_SECURE_COOKIE=true
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
@@ -22,7 +22,7 @@ services:
       - NODE_EXTRA_CA_CERTS=/home/step/certs/root_ca.crt
     volumes:
       - /var/lib/homelab/n8n:/home/node/.n8n
-      # Mount only Step-CA public certs (never private keys) for internal .lan HTTPS trust
+      # Mount only Step-CA public certs (never private keys) for internal .lab.internal HTTPS trust
       - /var/lib/homelab/stepca/certs:/home/step/certs:ro
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:5678/healthz"]

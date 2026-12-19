@@ -21,7 +21,7 @@ Automated continuous deployment is handled by the **Homelab Updater Service** (`
 When changes are pushed to `main`, GitHub Actions:
 1. Connects to the homelab Tailscale network.
 2. Dynamically detects changed top-level service directories containing a `deploy.yaml` (ordering app stacks first, `core` second, and `updater` last).
-3. Dispatches `POST /api/v1/deploy` to `updater.lan` with the repository URL, commit SHA, and service folder.
+3. Dispatches `POST /api/v1/deploy` to `updater.lab.internal` with the repository URL, commit SHA, and service folder.
 4. `homelab-update-service` verifies the commit signature against `/etc/homelab-updater/allowed_signers`, syncs files via `rsync` over SSH to `target_dir`, and invokes `bootstrap.sh`.
 5. Each Pi stack's `bootstrap.sh` delegates `apply.sh` to a transient `systemd-run --user` unit guarded by `flock` so mid-deploy restarts never interrupt an update.
 
@@ -31,6 +31,6 @@ When changes are pushed to `main`, GitHub Actions:
 - `updater/`: Isolated `homelab-update-service` stack targeting `/opt/homelab/updater`.
 - `.arkeep/`: ARKeep backup server stack (paused/ignored by CI while dot-prefixed; targets `/opt/homelab/arkeep`).
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
-- `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lan`).
+- `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lab.internal`).
 - `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.

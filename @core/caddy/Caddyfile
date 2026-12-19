@@ -14,7 +14,7 @@
 
 (stepca_acme) {
     issuer acme {
-        dir https://stepca.lan:9000/acme/acme/directory
+        dir https://stepca.lab.internal:9000/acme/acme/directory
         email sairam278.suresh@gmail.com
         disable_tlsalpn_challenge
         trusted_roots /home/step/certs/root_ca.crt
@@ -23,11 +23,11 @@
 
 (sparkplug_wake) {
     handle_errors 502 504 {
-        redir https://sparkplug.lan/wake/{args[0]}?redirect=https://{host}{uri} 307
+        redir https://sparkplug.lab.internal/wake/{args[0]}?redirect=https://{host}{uri} 307
     }
 }
 
-coder.lan:443, *.coder.lan:443 {
+coder.lab.internal:443, *.coder.lab.internal:443 {
     tls {
         on_demand
         import stepca_acme
@@ -51,9 +51,14 @@ coder.lan:443, *.coder.lan:443 {
     import sparkplug_wake coder
 }
 
-dns.lan:443 {
+dns.lab.internal:443 {
     tls {
         import stepca_acme
+    }
+
+    forward_auth http://voidauth:3000 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
     }
 
     log
@@ -61,7 +66,7 @@ dns.lan:443 {
     reverse_proxy http://adguardhome:8080
 }
 
-personal-website-admin.lan:443 {
+personal-website-admin.lab.internal:443 {
     tls {
         import stepca_acme
     }
@@ -71,7 +76,7 @@ personal-website-admin.lan:443 {
     reverse_proxy http://personalwebsiteadminpanel:8090
 }
 
-voidauth.lan:443 {
+voidauth.lab.internal:443 {
     tls {
         import stepca_acme
     }
@@ -81,25 +86,26 @@ voidauth.lan:443 {
     reverse_proxy http://voidauth:3000
 }
 
-stepca.lan:80 {
+# Keep stepca.lan temporarily alongside stepca.lab.internal for CI transition
+stepca.lab.internal:80, stepca.lan:80 {
     log
 
     @roots path /roots.pem
     @ints path /intermediates.pem
 
-    reverse_proxy @roots https://stepca.lan:9000 {
+    reverse_proxy @roots https://stepca.lab.internal:9000 {
         transport http {
             tls_trust_pool file /home/step/certs/root_ca.crt
         }
     }
-    reverse_proxy @ints https://stepca.lan:9000 {
+    reverse_proxy @ints https://stepca.lab.internal:9000 {
         transport http {
             tls_trust_pool file /home/step/certs/root_ca.crt
         }
     }
 }
 
-healthcheck.lan:80 {
+healthcheck.lab.internal:80 {
     handle / {
         respond "OK" 200
     }
@@ -109,7 +115,8 @@ healthcheck.lan:80 {
     }
 }
 
-updater.lan:443 {
+# Keep updater.lan temporarily alongside updater.lab.internal until HOMELAB_UPDATER_URL is updated
+updater.lab.internal:443, updater.lan:443 {
     tls {
         import stepca_acme
     }
@@ -120,7 +127,7 @@ updater.lan:443 {
 }
 
 # SparkPlug Web Dashboard and API (running on host network for Wake-on-LAN)
-sparkplug.lan:443 {
+sparkplug.lab.internal:443 {
     tls {
         import stepca_acme
     }
@@ -131,7 +138,7 @@ sparkplug.lan:443 {
 }
 
 # ARKeep Backup Platform Web UI & REST API
-arkeep.lan:443 {
+arkeep.lab.internal:443 {
     tls {
         import stepca_acme
     }
@@ -142,7 +149,7 @@ arkeep.lan:443 {
 }
 
 # ARKeep gRPC Agent Ingress (HTTP/2 cleartext upstream)
-arkeep-grpc.lan:443 {
+arkeep-grpc.lab.internal:443 {
     tls {
         import stepca_acme
     }
@@ -151,7 +158,7 @@ arkeep-grpc.lan:443 {
 }
 
 # n8n Workflow Automation
-n8n.lan:443 {
+n8n.lab.internal:443 {
     tls {
         import stepca_acme
     }

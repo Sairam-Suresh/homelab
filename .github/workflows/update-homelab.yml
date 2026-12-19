@@ -88,8 +88,8 @@ jobs:
 
       - name: Trust Step-CA Root Certificate
         run: |
-          if ! sudo curl -fsS --connect-timeout 5 http://stepca.lan/roots.pem -o /usr/local/share/ca-certificates/stepca.crt \
-            && ! sudo curl -fsS --connect-timeout 5 http://stepca.service.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt; then
+          if ! sudo curl -fsS --connect-timeout 5 http://stepca.lab.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt \
+            && ! sudo curl -fsS --connect-timeout 5 http://stepca.lan/roots.pem -o /usr/local/share/ca-certificates/stepca.crt; then
             echo "=== DNS diagnostics ==="
             cat /etc/resolv.conf || true
             tailscale dns status || true
