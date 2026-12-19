@@ -18,6 +18,7 @@ chmod +x "${SCRIPT_DIR}/apply.sh"
 # Run apply.sh inside a transient systemd --user unit so mid-deploy disconnects
 # (e.g. Caddy or Tailscale restarting) cannot terminate the deployment partway through.
 systemd-run --user --wait --pipe --collect \
+    --property=KillMode=process \
     --unit="homelab-deploy-core-$(date +%s)" \
     /usr/bin/flock -n /tmp/homelab-deploy-core.lock \
     "${SCRIPT_DIR}/apply.sh"
