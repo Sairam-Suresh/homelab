@@ -73,3 +73,29 @@ systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadmi
 - `loginctl enable-linger "$USER"` allows your rootless user systemd manager (and Podman stacks) to start at boot without an interactive login.
 - Use `enable --now` instead of `enable` if the stacks aren't already running, or `sudo reboot` to test full boot startup.
 - Check status after reboot with `systemctl --user status homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n`.
+
+### Fix Rootless Podman External DNS (`aardvark-dns` + IPv6 Link-Local)
+
+If NetworkManager adds a link-local IPv6 DNS server with an interface scope (e.g. `fe80::...%eth0`) to the host's `/etc/resolv.conf`, rootless Podman's `aardvark-dns` can hang and time out on external DNS lookups across containers (since `%eth0` does not exist inside the rootless network namespace).
+
+1. Disable automatic IPv6 DNS injection on the active NetworkManager connection:
+   ```bash
+   nmcli -t -f NAME,DEVICE con show --active
+   sudo nmcli con mod "<CONNECTION_NAME>" ipv6.ignore-auto-dns yes
+   sudo nmcli con up "<CONNECTION_NAME>"
+   cat /etc/resolv.conf # confirm fe80::...%eth0 is removed
+   ```
+2. Pin clean IPv4 upstream DNS servers for rootless Podman in `~/.config/containers/containers.conf`:
+   ```bash
+   mkdir -p ~/.config/containers
+   cat << 'EOF' >> ~/.config/containers/containers.conf
+   [containers]
+   dns_servers = ["192.168.18.1", "1.1.1.1"]
+   EOF
+   ```
+3. Reload `aardvark-dns` and verify container external DNS resolution:
+   ```bash
+   kill -HUP "$(pgrep -u "$USER" aardvark-dns)" 2>/dev/null || true
+   podman exec homelab-caddy nslookup github.com 172.28.0.1
+   podman exec homelab-updater getent hosts github.com
+   ```

@@ -86,10 +86,23 @@ jobs:
 
       - name: Trust Step-CA Root Certificate
         run: |
-          if ! sudo curl -fsS --connect-timeout 5 http://stepca.lab.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt; then
+          CERT_FETCHED=false
+          for i in $(seq 1 10); do
+            if sudo curl -fsS --connect-timeout 5 --max-time 10 http://stepca.lab.internal/roots.pem -o /usr/local/share/ca-certificates/stepca.crt; then
+              CERT_FETCHED=true
+              break
+            fi
+            echo "Retrying Step-CA root certificate download... (attempt $i/10)"
+            sudo resolvectl flush-caches 2>/dev/null || true
+            sleep 2
+          done
+
+          if [ "$CERT_FETCHED" != "true" ]; then
             echo "=== DNS diagnostics ==="
             cat /etc/resolv.conf || true
-            tailscale dns status || true
+            resolvectl status || true
+            sudo tailscale dns status || true
+            dig +time=3 +tries=1 @172.28.0.52 stepca.lab.internal || true
             exit 1
           fi
           sudo update-ca-certificates
