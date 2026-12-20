@@ -78,24 +78,18 @@ systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadmi
 
 If NetworkManager adds a link-local IPv6 DNS server with an interface scope (e.g. `fe80::...%eth0`) to the host's `/etc/resolv.conf`, rootless Podman's `aardvark-dns` can hang and time out on external DNS lookups across containers (since `%eth0` does not exist inside the rootless network namespace).
 
-1. Disable automatic IPv6 DNS injection on the active NetworkManager connection:
+1. Disable automatic IPv6 DNS injection on the active NetworkManager connection so `/etc/resolv.conf` contains clean IPv4 nameservers only:
    ```bash
    nmcli -t -f NAME,DEVICE con show --active
    sudo nmcli con mod "<CONNECTION_NAME>" ipv6.ignore-auto-dns yes
    sudo nmcli con up "<CONNECTION_NAME>"
    cat /etc/resolv.conf # confirm fe80::...%eth0 is removed
    ```
-2. Pin clean IPv4 upstream DNS servers for rootless Podman in `~/.config/containers/containers.conf`:
-   ```bash
-   mkdir -p ~/.config/containers
-   cat << 'EOF' >> ~/.config/containers/containers.conf
-   [containers]
-   dns_servers = ["192.168.18.1", "1.1.1.1"]
-   EOF
-   ```
-3. Reload `aardvark-dns` and verify container external DNS resolution:
+2. Reload `aardvark-dns` and verify container external DNS resolution:
    ```bash
    kill -HUP "$(pgrep -u "$USER" aardvark-dns)" 2>/dev/null || true
    podman exec homelab-caddy nslookup github.com 172.28.0.1
    podman exec homelab-updater getent hosts github.com
    ```
+
+> **Note:** Do **not** set `[containers] dns_servers` globally in `~/.config/containers/containers.conf`. Podman prepends global `dns_servers` *before* per-container `dns:` entries (`172.28.0.52` on `homelab-stepca` and `homelab-socks-proxy`), causing `aardvark-dns` to hit external DNS first, get `NXDOMAIN` for `*.lab.internal`, and never fall through to AdGuard Home. Leaving `dns_servers` unset lets containers without `dns:` inherit the clean IPv4 `/etc/resolv.conf` while keeping `172.28.0.52` exclusive for `stepca` and `socks-proxy`.
