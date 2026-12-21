@@ -170,6 +170,24 @@ arkeep-grpc.lab.internal:443 {
     reverse_proxy h2c://arkeep:9090
 }
 
+n8n.sairamsuresh.is-a.dev:443 {
+    tls {
+        import stepca_acme
+    }
+
+    log
+
+    # Only the OAuth callback path reaches n8n through this hostname
+    handle /rest/oauth2-credential/callback* {
+        reverse_proxy http://n8n:5678
+    }
+
+    # Everything else bounces immediately to n8n.lab.internal
+    handle {
+        redir https://n8n.lab.internal{uri} 302
+    }
+}
+
 # n8n Workflow Automation
 n8n.lab.internal:443 {
     tls {

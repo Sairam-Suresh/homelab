@@ -7,3 +7,12 @@ lab.internal:53 {
         reload_by_mtime
     }
 }
+
+n8n.sairamsuresh.is-a.dev:53 {
+    errors
+    log
+    hosts {
+        172.28.0.10 n8n.sairamsuresh.is-a.dev
+        ttl 30
+    }
+}
