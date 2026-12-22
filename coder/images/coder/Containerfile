@@ -16,3 +16,4 @@ RUN update-ca-certificates
 
 # Switch to user 1000
 USER 1000
+
