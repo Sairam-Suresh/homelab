@@ -1,0 +1,25 @@
+# Template user systemd unit for starting Tower homelab stacks on boot (as ss_services).
+# Copy to /home/ss_services/.config/systemd/user/homelab@.service on tower, then run:
+#   sudo loginctl enable-linger ss_services
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now homelab@coder
+
+[Unit]
+Description=Homelab Podman Compose Stack (%i)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+KillMode=process
+WorkingDirectory=/home/ss_services/homelab/%i
+# User systemd does not share system network-online.target; wait for an IPv4
+# default route before launching Podman so pasta snapshots the host LAN IP
+# instead of falling back to 169.254.2.1/16.
+ExecStartPre=/usr/bin/env bash -lc 'export PATH="/usr/sbin:/sbin:/usr/bin:/bin:${PATH}"; for i in $(seq 1 60); do ip -4 route show default | grep -q . && ip -4 addr show scope global | grep -q "inet " && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/bin/env bash -lc 'export PATH="${HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin:${PATH}"; if podman compose --help &>/dev/null; then podman compose up -d; else podman-compose up -d; fi'
+ExecStop=/usr/bin/env bash -lc 'export PATH="${HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin:${PATH}"; if podman compose --help &>/dev/null; then podman compose down; else podman-compose down; fi'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
