@@ -33,7 +33,7 @@ When changes are pushed to `main`, GitHub Actions:
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
 - `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lab.internal`).
 - `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/ss_services/homelab/coder`).
-- `.systemd/`: Host-level `systemd --user` template units grouped by host (`pi/homelab@.service`, `tower/homelab@.service`), copied manually to each host.
+- `.systemd/`: Host-level `systemd --user` template units grouped by host (`.systemd/pi/` → `/opt/homelab/.systemd`, `.systemd/tower/` → `/home/ss_services/homelab/.systemd`), auto-installed into `~/.config/systemd/user/` and daemon-reloaded via `homelab-update-service` without restarting stacks.
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.
 
 ## Pi Host Setup
@@ -61,21 +61,19 @@ Raspberry Pi OS disables the kernel `memory` cgroup controller by default, which
 
 ### Auto-Start Homelab Stacks on Boot (`systemd --user`)
 
-Template units live under `.systemd/` grouped by host ([.systemd/pi/homelab@.service](.systemd/pi/homelab@.service) and [.systemd/tower/homelab@.service](.systemd/tower/homelab@.service)) so host boot units are kept separate from GitOps-deployed service folders. Copy the appropriate unit to each host manually:
+Template units live under `.systemd/` grouped by host ([.systemd/pi/homelab@.service](.systemd/pi/homelab@.service) and [.systemd/tower/homelab@.service](.systemd/tower/homelab@.service)). Each host folder has its own `deploy.yaml` and `bootstrap.sh`, so pushes install updated `.service` files into `~/.config/systemd/user/` and run `systemctl --user daemon-reload` without restarting any container stacks.
+
+Enable lingering and the unit instances once per host:
 
 ```bash
-# On the Pi (after copying .systemd/pi/homelab@.service to ~/.config/systemd/user/):
-mkdir -p ~/.config/systemd/user
+# On the Pi:
 sudo loginctl enable-linger "$USER"
-systemctl --user daemon-reload
 systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n
 ```
 
 ```bash
-# On tower as ss_services (after copying .systemd/tower/homelab@.service to ~/.config/systemd/user/):
-mkdir -p ~/.config/systemd/user
+# On tower as ss_services:
 sudo loginctl enable-linger ss_services
-systemctl --user daemon-reload
 systemctl --user enable homelab@coder
 ```
 

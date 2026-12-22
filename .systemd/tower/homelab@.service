@@ -1,7 +1,7 @@
 # Template user systemd unit for starting Tower homelab stacks on boot (as ss_services).
-# Copy to /home/ss_services/.config/systemd/user/homelab@.service on tower, then run:
+# Deployed via .systemd/tower/deploy.yaml -> ~/.config/systemd/user/homelab@.service.
+# Enable once on tower:
 #   sudo loginctl enable-linger ss_services
-#   systemctl --user daemon-reload
 #   systemctl --user enable --now homelab@coder
 
 [Unit]

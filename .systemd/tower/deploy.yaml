@@ -1,0 +1,19 @@
+# deploy.yaml for Tower user systemd units (ss_services)
+# Target device identifier matching an entry in /etc/homelab-updater/devices.yaml
+device: tower
+
+# Staging directory on tower (bootstrap.sh installs units into ~/.config/systemd/user/)
+target_dir: /home/ss_services/homelab/.systemd
+
+# Bootstrap script to run on target after rsync
+bootstrap_script: bootstrap.sh
+
+# Environment variables exported during bootstrap execution
+environment:
+  DEPLOY_ENV: production
+
+# Rsync exclusions
+rsync_exclude:
+  - ".git*"
+  - "__pycache__"
+  - "*.tmp"

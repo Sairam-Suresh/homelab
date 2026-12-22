@@ -1,7 +1,7 @@
 # Template user systemd unit for starting Raspberry Pi homelab stacks on boot.
-# Copy to ~/.config/systemd/user/homelab@.service on the Pi, then run:
+# Deployed via .systemd/pi/deploy.yaml -> ~/.config/systemd/user/homelab@.service.
+# Enable once on the Pi:
 #   sudo loginctl enable-linger "$USER"
-#   systemctl --user daemon-reload
 #   systemctl --user enable --now homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n
 
 [Unit]
