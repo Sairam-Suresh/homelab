@@ -39,8 +39,6 @@ services:
     image: "postgres:16"
     env_file:
       - /home/ss_services/.homelab/env
-    security_opt:
-      - label=type:homelab_database_container.process
     volumes:
       - coder_data:/var/lib/postgresql/data:Z
     healthcheck:
