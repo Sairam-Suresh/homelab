@@ -32,7 +32,8 @@ When changes are pushed to `main`, GitHub Actions:
 - `arkeep/`: ARKeep backup server stack (paused/ignored by CI while `deploy.yaml` is renamed to `deploy.yaml.disabled`; targets `/opt/homelab/arkeep`).
 - `personalwebsiteadminpanel/`: Personal website admin panel stack targeting `/opt/homelab/personalwebsiteadminpanel`.
 - `n8n/`: n8n workflow automation stack targeting `/opt/homelab/n8n` (exposed at `https://n8n.lab.internal`).
-- `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/administrator/homelab/`).
+- `coder/`: Coder development environment and PostgreSQL database targeting `tower` (`/home/ss_services/homelab/coder`).
+- `.systemd/`: Host-level `systemd --user` template units grouped by host (`pi/homelab@.service`, `tower/homelab@.service`), copied manually to each host.
 - `migrate-host.sh`: One-time Pi host helper script to create `proxy-net`, migrate existing Podman named volumes to `/var/lib/homelab/*`, and copy `/opt/serve/.*` secrets to `/opt/homelab/.secrets/*`.
 
 ## Pi Host Setup
@@ -60,14 +61,22 @@ Raspberry Pi OS disables the kernel `memory` cgroup controller by default, which
 
 ### Auto-Start Homelab Stacks on Boot (`systemd --user`)
 
-The template unit [@core/systemd/homelab@.service](@core/systemd/homelab@.service) is synced to `/opt/homelab/core/systemd/homelab@.service`. Install and enable it once on the Pi:
+Template units live under `.systemd/` grouped by host ([.systemd/pi/homelab@.service](.systemd/pi/homelab@.service) and [.systemd/tower/homelab@.service](.systemd/tower/homelab@.service)) so host boot units are kept separate from GitOps-deployed service folders. Copy the appropriate unit to each host manually:
 
 ```bash
+# On the Pi (after copying .systemd/pi/homelab@.service to ~/.config/systemd/user/):
 mkdir -p ~/.config/systemd/user
-cp /opt/homelab/core/systemd/homelab@.service ~/.config/systemd/user/
 sudo loginctl enable-linger "$USER"
 systemctl --user daemon-reload
 systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n
+```
+
+```bash
+# On tower as ss_services (after copying .systemd/tower/homelab@.service to ~/.config/systemd/user/):
+mkdir -p ~/.config/systemd/user
+sudo loginctl enable-linger ss_services
+systemctl --user daemon-reload
+systemctl --user enable homelab@coder
 ```
 
 - `loginctl enable-linger "$USER"` allows your rootless user systemd manager (and Podman stacks) to start at boot without an interactive login.

@@ -211,6 +211,6 @@ echo "5. Update existing Step-CA & OIDC references for the .lab.internal domain:
 echo "   - Add \"stepca.lab.internal\" to dnsNames in /var/lib/homelab/stepca/config/ca.json (then restart homelab-stepca)."
 echo "   - Update GitHub Actions secret HOMELAB_UPDATER_URL to https://updater.lab.internal/api/v1/deploy."
 echo "   - Update VoidAuth OIDC client redirect URIs (e.g. coder.lab.internal, arkeep.lab.internal) and SparkPlug config if referencing older domains."
-echo "6. Install ~/.config/systemd/user/homelab@.service from /opt/homelab/core/systemd/"
+echo "6. Copy .systemd/pi/homelab@.service to ~/.config/systemd/user/homelab@.service"
 echo "   and enable: systemctl --user enable homelab@core homelab@updater homelab@arkeep homelab@personalwebsiteadminpanel"
 echo "========================================================================"
