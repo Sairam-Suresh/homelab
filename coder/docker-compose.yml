@@ -7,7 +7,7 @@ x-podman:
 services:
   coder:
     build:
-      context: /home/administrator
+      context: /home/ss_services
       dockerfile: homelab/images/coder/Containerfile
     env_file:
       - /home/ss_services/.homelab/env
