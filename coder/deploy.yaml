@@ -3,7 +3,7 @@
 device: tower
 
 # Destination directory on target system where folder contents will be synced
-target_dir: /home/administrator/homelab/
+target_dir: /home/ss_services/homelab/
 
 # Bootstrap script to run on target after rsync
 bootstrap_script: start.sh
@@ -17,4 +17,3 @@ rsync_exclude:
   - ".git*"
   - "__pycache__"
   - "*.tmp"
-
