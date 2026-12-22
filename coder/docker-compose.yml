@@ -10,7 +10,7 @@ services:
       context: /home/administrator
       dockerfile: homelab/images/coder/Containerfile
     env_file:
-      - /home/administrator/.homelab/env
+      - /home/ss_services/.homelab/env
     environment:
       - CODER_ACCESS_URL=https://coder.lab.internal
       - CODER_WILDCARD_ACCESS_URL=*.coder.lab.internal
@@ -18,12 +18,12 @@ services:
       - LIBVIRT_DEFAULT_URI=qemu:///session?socket=/run/user/1000/libvirt/virtqemud-sock
       - CODER_OIDC_ISSUER_URL=https://voidauth.lab.internal/oidc
       - CODER_DISABLE_PASSWORD_AUTH=true
+      - DOCKER_HOST=unix:///var/run/docker.sock
     security_opt:
       - label=type:homelab_coder_container.process
     volumes:
       - coder_home:/home/coder:Z
-      - /home/administrator/.homelab/terraform-workspace-key:/home/coder/.ssh/id_ed25519:U
-      - /home/administrator/.homelab/terraform-workspace-key.pub:/home/coder/.ssh/id_ed25519.pub:U
+      - /run/ss-podman-workspaces/podman.sock:/var/run/docker.sock
     group_add:
       - "keep-groups"
     restart: always
@@ -38,7 +38,7 @@ services:
   database:
     image: "postgres:16"
     env_file:
-      - /home/administrator/.homelab/env
+      - /home/ss_services/.homelab/env
     security_opt:
       - label=type:homelab_database_container.process
     volumes:
