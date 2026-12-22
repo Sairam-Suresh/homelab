@@ -22,8 +22,13 @@
 }
 
 (sparkplug_wake) {
-    handle_errors 502 504 {
-        redir https://sparkplug.lab.internal/wake/{args[0]}?redirect=https://{host}{uri} 307
+    forward_auth http://host.containers.internal:8085 {
+        uri /wait/{args[0]}
+        header_up -Connection
+        header_up -Upgrade
+        transport http {
+            response_header_timeout 130s
+        }
     }
 }
 
@@ -41,16 +46,17 @@ coder.lab.internal:443, *.coder.lab.internal:443 {
         format json
     }
 
-    # 2. Upstream proxy with 3s dial and response timeouts
+    # 2. Transparently wake "coder" and hold the request until its port is open
+    import sparkplug_wake coder
+
+    # 3. Proxy directly to Coder once ready
     reverse_proxy {$CODER_UPSTREAM_IP} {
+        lb_try_duration 10s
+        lb_try_interval 1s
         transport http {
             dial_timeout 3s
-            response_header_timeout 3s
         }
     }
-
-    # 3. ONLY redirect when upstream is down (502) or times out (504)
-    import sparkplug_wake coder
 }
 
 dns.lab.internal:443 {
