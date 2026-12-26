@@ -122,7 +122,7 @@ services:
           - stepca.lab.internal
 
   voidauth:
-    image: docker.io/voidauth/voidauth:1.19.4
+    image: docker.io/voidauth/voidauth:1.19.5
     container_name: homelab-voidauth
     init: true
     restart: unless-stopped
