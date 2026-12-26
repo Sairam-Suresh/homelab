@@ -80,7 +80,7 @@ services:
     restart: always
 
   adguardhome:
-    image: docker.io/adguard/adguardhome:v1.0.2
+    image: docker.io/adguard/adguardhome:v1.0.3
     container_name: homelab-adguardhome
     entrypoint:
       - /bin/sh
