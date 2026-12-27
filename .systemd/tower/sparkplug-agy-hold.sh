@@ -51,14 +51,14 @@ if ! command -v podman >/dev/null 2>&1; then
     exit 1
 fi
 
-JSON_TOOL=""
+if ! command -v python3 >/dev/null 2>&1; then
+    warn "python3 not found in PATH; cannot inspect marker archives."
+    exit 1
+fi
+
+JSON_TOOL="python3"
 if command -v jq >/dev/null 2>&1; then
     JSON_TOOL="jq"
-elif command -v python3 >/dev/null 2>&1; then
-    JSON_TOOL="python3"
-else
-    warn "Neither jq nor python3 found in PATH; cannot parse SparkPlug JSON responses."
-    exit 1
 fi
 
 CURL_COMMON_ARGS=(--silent --show-error --fail --connect-timeout 5 --max-time 10)
@@ -122,17 +122,70 @@ if ! CONTAINERS="$(CONTAINER_HOST="${WORKSPACE_PODMAN_SOCK}" podman ps \
     exit 0
 fi
 
+# Inspect container marker directory via `podman cp` (avoids spawning `crun` via `podman exec`,
+# which can fail with oom_score_adj permission errors across rootless remote Podman sockets).
+# Returns:
+#   0 -> fresh regular marker file found
+#   1 -> directory missing or no fresh marker files
+#   2 -> unexpected podman cp / archive parse error
+check_workspace_active() {
+    local container="$1"
+    local err_file
+    err_file="$(mktemp)"
+
+    local cp_rc=0 py_rc=0
+    set +e
+    CONTAINER_HOST="${WORKSPACE_PODMAN_SOCK}" podman cp "${container}:${AGY_MARKER_DIR}" - 2>"${err_file}" \
+        | python3 -c '
+import sys, tarfile, time
+max_age_sec = float(sys.argv[1]) * 60.0
+now = time.time()
+found = False
+try:
+    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|*") as tf:
+        for member in tf:
+            if member.isfile() and (now - member.mtime) <= max_age_sec:
+                found = True
+    sys.exit(0 if found else 1)
+except tarfile.ReadError:
+    sys.exit(2)
+' "${AGY_MARKER_MAX_AGE_MINUTES}"
+    local pipe_rc=("${PIPESTATUS[@]}")
+    local cp_rc="${pipe_rc[0]}"
+    local py_rc="${pipe_rc[1]}"
+    set -e
+
+    local err_msg=""
+    err_msg="$(cat "${err_file}" 2>/dev/null || true)"
+    rm -f "${err_file}"
+
+    if [ "${cp_rc}" -ne 0 ]; then
+        if printf '%s' "${err_msg}" | grep -Eqi 'no such file or directory|does not exist|not found|404'; then
+            return 1
+        fi
+        warn "podman cp failed for container '${container}' (exit ${cp_rc}): ${err_msg}"
+        return 2
+    fi
+
+    if [ "${py_rc}" -eq 0 ]; then
+        return 0
+    elif [ "${py_rc}" -eq 1 ]; then
+        return 1
+    else
+        warn "Failed to parse marker archive for container '${container}' (exit ${py_rc})."
+        return 2
+    fi
+}
+
 declare -A ACTIVE_LEASES=()
-PODMAN_EXEC_ERRORS=0
+PODMAN_INSPECT_ERRORS=0
 
 while IFS= read -r container; do
     [ -z "${container}" ] && continue
 
     # Check for any regular marker file modified within AGY_MARKER_MAX_AGE_MINUTES
     rc=0
-    CONTAINER_HOST="${WORKSPACE_PODMAN_SOCK}" podman exec "${container}" \
-        sh -c 'test -d "$1" && find "$1" -maxdepth 1 -type f -mmin "-$2" 2>/dev/null | grep -q .' \
-        _ "${AGY_MARKER_DIR}" "${AGY_MARKER_MAX_AGE_MINUTES}" >/dev/null 2>&1 || rc=$?
+    check_workspace_active "${container}" || rc=$?
 
     if [ "${rc}" -eq 0 ]; then
         lease_id="${SPARKPLUG_LEASE_PREFIX}${container}"
@@ -153,16 +206,14 @@ while IFS= read -r container; do
             warn "Failed to acquire/renew hold lease '${lease_id}' on ${SPARKPLUG_URL}."
         fi
     elif [ "${rc}" -ne 1 ]; then
-        # rc=1 simply means directory missing or no fresh marker files;
-        # other non-zero exit codes indicate a podman exec error.
-        PODMAN_EXEC_ERRORS=$((PODMAN_EXEC_ERRORS + 1))
-        warn "podman exec failed for container '${container}' (exit ${rc}); preserving existing leases."
+        PODMAN_INSPECT_ERRORS=$((PODMAN_INSPECT_ERRORS + 1))
+        warn "Marker inspection failed for container '${container}'; preserving existing leases."
     fi
 done <<< "${CONTAINERS}"
 
 # If any container inspection errored unexpectedly, skip releasing leases this cycle
 # to avoid prematurely releasing a lease for a workspace we couldn't inspect.
-if [ "${PODMAN_EXEC_ERRORS}" -gt 0 ]; then
+if [ "${PODMAN_INSPECT_ERRORS}" -gt 0 ]; then
     exit 0
 fi
 
