@@ -75,11 +75,16 @@ systemctl --user enable homelab@core homelab@updater homelab@personalwebsiteadmi
 # On tower as ss_services:
 sudo loginctl enable-linger ss_services
 systemctl --user enable homelab@coder
+systemctl --user enable --now sparkplug-agy-hold.timer
 ```
 
 - `loginctl enable-linger "$USER"` allows your rootless user systemd manager (and Podman stacks) to start at boot without an interactive login.
 - Use `enable --now` instead of `enable` if the stacks aren't already running, or `sudo reboot` to test full boot startup.
 - Check status after reboot with `systemctl --user status homelab@core homelab@updater homelab@personalwebsiteadminpanel homelab@n8n`.
+
+### SparkPlug Hold Leases (`tower`)
+
+[.systemd/tower/sparkplug-agy-hold.timer](.systemd/tower/sparkplug-agy-hold.timer) periodically runs [.systemd/tower/sparkplug-agy-hold.sh](.systemd/tower/sparkplug-agy-hold.sh) to manage SparkPlug hold leases for active Coder workspaces. Set `SPARKPLUG_URL` (and any optional overrides referenced in the script) in `tower`'s environment file, and ensure `tower` is permitted by SparkPlug's keep-alive policy.
 
 ### Fix Rootless Podman External DNS (`aardvark-dns` + IPv6 Link-Local)
 

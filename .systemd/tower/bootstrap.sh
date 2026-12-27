@@ -17,11 +17,15 @@ SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
 mkdir -p "${SYSTEMD_USER_DIR}"
 
 shopt -s nullglob
-UNITS=("${SCRIPT_DIR}"/*.service)
+UNITS=("${SCRIPT_DIR}"/*.service "${SCRIPT_DIR}"/*.timer)
 if [ "${#UNITS[@]}" -eq 0 ]; then
-    echo "No .service files found in ${SCRIPT_DIR}" >&2
+    echo "No .service or .timer files found in ${SCRIPT_DIR}" >&2
     exit 1
 fi
+
+for script in "${SCRIPT_DIR}"/*.sh; do
+    chmod 0755 "${script}"
+done
 
 for unit in "${UNITS[@]}"; do
     name="$(basename "${unit}")"

@@ -1,0 +1,16 @@
+# User systemd timer to run sparkplug-agy-hold.service every minute.
+# Deployed via .systemd/tower/deploy.yaml -> ~/.config/systemd/user/sparkplug-agy-hold.timer.
+# Enable once on tower (as ss_services):
+#   systemctl --user enable --now sparkplug-agy-hold.timer
+
+[Unit]
+Description=Periodically sync active Antigravity CLI workspaces to SparkPlug hold leases
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=sparkplug-agy-hold.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+# Oneshot user systemd service that syncs active Antigravity CLI workspace
+# markers on tower to SparkPlug TTL wake-hold leases.
+# Deployed via .systemd/tower/deploy.yaml -> ~/.config/systemd/user/sparkplug-agy-hold.service.
+# Enable the companion timer once on tower (as ss_services):
+#   systemctl --user enable --now sparkplug-agy-hold.timer
+
+[Unit]
+Description=Sync active Antigravity CLI workspaces to SparkPlug hold leases
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/home/ss_services/.homelab/env
+ExecStart=/home/ss_services/homelab/.systemd/sparkplug-agy-hold.sh
